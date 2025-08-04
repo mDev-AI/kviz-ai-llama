@@ -1,0 +1,101 @@
+// Prisma schema for the quiz system backend
+
+// The datasource uses SQLite. The location of the database file is
+// configured via the DATABASE_URL environment variable. When running
+// migrations or the application locally the .env file will provide
+// this value. See `.env.example` for details.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Generate a Prisma client. This client will be used from within
+// the application code to perform type‑safe database queries.
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// ## User
+/// Represents an application user. Users can register via the
+/// authentication endpoints and are able to take quizzes. The
+/// `points` field keeps track of the total points a user has
+/// accumulated across all quizzes. Individual quiz results are
+/// persisted in the `UserQuizResult` model and can be used to
+/// calculate additional statistics (e.g. average score).
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  points    Int      @default(0)
+  // A user can have many quizzes. This relation uses an explicit
+  // name so it can coexist with other user relations on the same
+  // model.
+  quizzes   Quiz[]   @relation("UserQuiz")
+  // A user can have many quiz results (one per question answered).
+  results   UserQuizResult[]
+  createdAt DateTime @default(now())
+}
+
+/// ## Subject
+/// Subjects are high level categories that group related topics. A
+/// subject can have many topics and many quizzes can be taken for a
+/// subject. Subjects are identified by a unique name.
+model Subject {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  topics  Topic[]
+  quizzes Quiz[]
+}
+
+/// ## Topic
+/// Topics belong to a subject. They are used to organise the
+/// curriculum and can be shown to users as part of the dashboard. A
+/// topic does not currently participate in the quiz logic directly,
+/// but is included for completeness and potential future features.
+model Topic {
+  id        Int      @id @default(autoincrement())
+  name      String
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+
+  @@unique([name, subjectId]) // ensure no duplicate topic names per subject
+}
+
+/// ## Quiz
+/// Represents a quiz session started by a user for a specific
+/// subject. The `questions` field stores a JSON array of objects
+/// containing the question text, multiple choice options and the
+/// correct answer. Each quiz belongs to exactly one user and one
+/// subject. Each quiz can have many results recorded in
+/// `UserQuizResult`.
+model Quiz {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  subjectId Int
+  createdAt DateTime @default(now())
+  questions String   // JSON stored as string
+  user      User     @relation("UserQuiz", fields: [userId], references: [id])
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  results   UserQuizResult[]
+}
+
+/// ## UserQuizResult
+/// Stores the result of a single answered question. Each result
+/// references the quiz it belongs to and the user who answered. It
+/// stores the original question, the user's answer, the correct
+/// answer and the number of points awarded. This model is used
+/// to build statistics such as average score and to track user
+/// progress over time.
+model UserQuizResult {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  quizId       Int
+  question     String
+  userAnswer   String
+  correctAnswer String
+  points       Int
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
+  quiz         Quiz     @relation(fields: [quizId], references: [id])
+}

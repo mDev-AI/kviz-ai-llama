@@ -1,0 +1,30 @@
+{
+    "name": "quiz-backend",
+    "version": "1.0.0",
+    "description": "Backend for a learning web app (quiz system) with AI integration",
+    "type": "module",
+    "main": "app/index.js",
+    "scripts": {
+        "dev": "nodemon app/index.js",
+        "start": "node app/index.js",
+        "prisma": "prisma",
+        "migrate": "prisma migrate dev --name init",
+        "generate": "prisma generate",
+        "seed": "node prisma/seed.js"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "@prisma/client": "^5.7.1",
+        "bcryptjs": "^2.4.3",
+        "cors": "^2.8.5",
+        "dotenv": "^16.3.1",
+        "express": "^4.19.2",
+        "jsonwebtoken": "^9.0.1"
+    },
+    "devDependencies": {
+        "nodemon": "^2.0.22",
+        "prisma": "^5.7.1"
+    }
+}
